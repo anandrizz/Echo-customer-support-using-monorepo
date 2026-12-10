@@ -16,6 +16,7 @@ import { api } from "@workspace/backend/_generated/api";
 import { Doc } from "@workspace/backend/_generated/dataModel";
 import { useAtomValue, useSetAtom } from "jotai";
 import { contactSessionIdAtomFamily, organizationIdAtom, screenAtom } from "../../atoms/widget-atoms";
+import { markSessionActivity } from "../../hooks/use-inactivity-timeout";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -66,6 +67,7 @@ export const WidgetAuthScreen = () => {
       metadata,
     });
 
+    markSessionActivity(contactSessionId);
     setContactSessionId(contactSessionId);
     setScreen("selection");
   };

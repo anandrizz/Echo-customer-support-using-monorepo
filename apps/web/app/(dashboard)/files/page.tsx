@@ -1,12 +1,12 @@
-import { Protect } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 
 import { PremiumFeatureOverlay } from "@/modules/billing/ui/components/premium-feature-overlay";
 import { FilesView } from "@/modules/files/ui/views/files-view";
 
 const Page = () => {
   return (
-    <Protect
-      condition={(has) => has({ plan: "pro" })}
+    <Show
+      when={{ plan: "pro" }}
       fallback={
         <PremiumFeatureOverlay>
           <FilesView />
@@ -14,7 +14,7 @@ const Page = () => {
       }
     >
       <FilesView />
-    </Protect>
+    </Show>
   );
 };
  

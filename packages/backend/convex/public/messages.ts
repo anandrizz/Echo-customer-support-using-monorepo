@@ -7,6 +7,7 @@ import { escalateConversation } from "../system/ai/tools/escalateConversation";
 import { resolveConversation } from "../system/ai/tools/resolveConversation";
 import { saveMessage } from "@convex-dev/agent";
 import { search } from "../system/ai/tools/search";
+import { ensureActiveSubscription } from "../lib/subscriptions";
 
 export const create = action({
   args: {
@@ -55,15 +56,13 @@ export const create = action({
       contactSessionId: args.contactSessionId,
     });
 
-    const subscription = await ctx.runQuery(
-      internal.system.subscriptions.getByOrganizationId,
-      {
-        organizationId: conversation.organizationId,
-      },
+    const hasActiveSubscription = await ensureActiveSubscription(
+      ctx,
+      conversation.organizationId,
     );
 
     const shouldTriggerAgent =
-      conversation.status === "unresolved" && subscription?.status === "active"
+      conversation.status === "unresolved" && hasActiveSubscription;
 
     if (shouldTriggerAgent) {
       await supportAgent.generateText(

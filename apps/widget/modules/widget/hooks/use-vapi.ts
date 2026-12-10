@@ -19,7 +19,8 @@ export const useVapi = () => {
   const [transcript, setTranscript] = useState<TranscriptMessage[]>([]);
 
   useEffect(() => {
-    if (!vapiSecrets) {
+    if (!vapiSecrets?.publicApiKey) {
+      setVapi(null);
       return;
     }
 
@@ -64,20 +65,26 @@ export const useVapi = () => {
     });
 
     return () => {
-      vapiInstance?.stop();
-    }
-  }, []);
+      vapiInstance.stop();
+      setVapi(null);
+      setIsConnected(false);
+      setIsConnecting(false);
+      setIsSpeaking(false);
+    };
+  }, [vapiSecrets?.publicApiKey]);
 
   const startCall = () => {
-    if (!vapiSecrets || !widgetSettings?.vapiSettings?.assistantId) {
+    const assistantId = widgetSettings?.vapiSettings?.assistantId;
+    if (!vapiSecrets || !assistantId || !vapi) {
       return;
     }
     setIsConnecting(true);
 
-    if (vapi) {
-      vapi.start(widgetSettings.vapiSettings.assistantId);
-    }
-  }
+    Promise.resolve(vapi.start(assistantId)).catch((error) => {
+      console.error("Failed to start Vapi call:", error);
+      setIsConnecting(false);
+    });
+  };
 
   const endCall = () => {
     if (vapi) {

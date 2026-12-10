@@ -5,9 +5,28 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 
+import type { ActionCtx } from "./_generated/server";
+
 const clerkClient = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY || "",
 });
+
+async function syncOrganizationSubscription(
+  ctx: ActionCtx,
+  organizationId: string,
+  status: string,
+): Promise<void> {
+  const newMaxAllowedMemberships = status === "active" ? 5 : 1;
+
+  await clerkClient.organizations.updateOrganization(organizationId, {
+    maxAllowedMemberships: newMaxAllowedMemberships,
+  });
+
+  await ctx.runMutation(internal.system.subscriptions.upsert, {
+    organizationId,
+    status,
+  });
+}
 
 const http = httpRouter();
 
@@ -22,31 +41,46 @@ http.route({
     }
 
     switch (event.type) {
-      case "subscription.updated": {
-        const subscription = event.data as {
-          status: string;
-          payer?: {
-            organization_id: string;
-          }
-        };
-
-        const organizationId = subscription.payer?.organization_id;
+      case "subscription.created":
+      case "subscription.updated":
+      case "subscription.active":
+      case "subscription.pastDue": {
+        const organizationId = event.data.payer?.organization_id;
 
         if (!organizationId) {
           return new Response("Missing Organization ID", { status: 400 });
         }
 
-        const newMaxAllowedMemberships = subscription.status === "active" ? 5 : 1;
-
-        await clerkClient.organizations.updateOrganization(organizationId, {
-          maxAllowedMemberships: newMaxAllowedMemberships,
-        });
-
-        await ctx.runMutation(internal.system.subscriptions.upsert, {
+        await syncOrganizationSubscription(
+          ctx,
           organizationId,
-          status: subscription.status,
-        });
+          event.data.status,
+        );
+        break;
+      }
+      case "subscriptionItem.active":
+      case "subscriptionItem.updated":
+      case "subscriptionItem.canceled":
+      case "subscriptionItem.ended":
+      case "subscriptionItem.pastDue": {
+        const organizationId = event.data.payer?.organization_id;
 
+        if (!organizationId) {
+          return new Response("Missing Organization ID", { status: 400 });
+        }
+
+        const clerkSubscription =
+          await clerkClient.billing.getOrganizationBillingSubscription(
+            organizationId,
+          );
+        const hasActivePaidPlan = clerkSubscription.subscriptionItems.some(
+          (item) => item.status === "active" && !item.plan?.isDefault,
+        );
+        const status = hasActivePaidPlan
+          ? "active"
+          : clerkSubscription.status || event.data.status;
+
+        await syncOrganizationSubscription(ctx, organizationId, status);
         break;
       }
       default:

@@ -13,6 +13,7 @@ import rag from "../system/ai/rag";
 import { Id } from "../_generated/dataModel";
 import { paginationOptsValidator } from "convex/server";
 import { internal } from "../_generated/api";
+import { ensureActiveSubscription } from "../lib/subscriptions";
 
 function guessMimeType(filename: string, bytes: ArrayBuffer): string {
   return (
@@ -110,14 +111,9 @@ export const addFile = action({
       });
     }
 
-    const subscription = await ctx.runQuery(
-      internal.system.subscriptions.getByOrganizationId,
-      {
-        organizationId: orgId,
-      },
-    );
+    const hasActiveSubscription = await ensureActiveSubscription(ctx, orgId);
 
-    if (subscription?.status !== "active") {
+    if (!hasActiveSubscription) {
       throw new ConvexError({
         code: "BAD_REQUEST",
         message: "Missing subscription"

@@ -33,7 +33,11 @@ import {
   AIMessageContent,
 } from "@workspace/ui/components/ai/message";
 import { AIResponse } from "@workspace/ui/components/ai/response";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import {
+  clearSessionActivity,
+  useInactivityTimeout,
+} from "../../hooks/use-inactivity-timeout";
 
 const formSchema = z.object({
   message: z.string().min(1, "Message is required"),
@@ -49,10 +53,28 @@ export const WidgetChatScreen = () => {
   const contactSessionId = useAtomValue(
     contactSessionIdAtomFamily(organizationId || "")
   );
+  const setContactSessionId = useSetAtom(
+    contactSessionIdAtomFamily(organizationId || "")
+  );
+
+  const { isExpired, recordActivity } = useInactivityTimeout({
+    contactSessionId,
+  });
+  const isExpiredRef = useRef(isExpired);
+  isExpiredRef.current = isExpired;
 
   const onBack = () => {
     setConversationId(null);
     setScreen("selection");
+  };
+
+  const handleStartNewConversation = () => {
+    if (contactSessionId) {
+      clearSessionActivity(contactSessionId);
+    }
+    setConversationId(null);
+    setContactSessionId(null);
+    setScreen("auth");
   };
 
   const suggestions = useMemo(() => {
@@ -69,7 +91,7 @@ export const WidgetChatScreen = () => {
 
   const conversation = useQuery(
     api.public.conversations.getOne,
-    conversationId && contactSessionId
+    !isExpired && conversationId && contactSessionId
       ? {
           conversationId,
           contactSessionId,
@@ -79,7 +101,7 @@ export const WidgetChatScreen = () => {
 
   const messages = useThreadMessages(
     api.public.messages.getMany,
-    conversation?.threadId && contactSessionId
+    !isExpired && conversation?.threadId && contactSessionId
       ? {
           threadId: conversation.threadId,
           contactSessionId,
@@ -103,10 +125,11 @@ export const WidgetChatScreen = () => {
 
   const createMessage = useAction(api.public.messages.create);
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!conversation || !contactSessionId) {
+    if (isExpiredRef.current || !conversation || !contactSessionId) {
       return;
     }
 
+    recordActivity({ touchServer: false });
     form.reset();
 
     await createMessage({
@@ -115,6 +138,8 @@ export const WidgetChatScreen = () => {
       contactSessionId,
     });
   };
+
+  const isInputDisabled = isExpired || conversation?.status === "resolved";
 
   return (
     <>
@@ -141,7 +166,10 @@ export const WidgetChatScreen = () => {
           <InfiniteScrollTrigger
             canLoadMore={canLoadMore}
             isLoadingMore={isLoadingMore}
-            onLoadMore={handleLoadMore}
+            onLoadMore={() => {
+              recordActivity();
+              handleLoadMore();
+            }}
             ref={topElementRef}
           />
           {toUIMessages(messages.results ?? [])?.map((message) => {
@@ -165,7 +193,7 @@ export const WidgetChatScreen = () => {
           })}
         </AIConversationContent>
       </AIConversation>
-      {toUIMessages(messages.results ?? [])?.length === 1 && (
+      {!isExpired && toUIMessages(messages.results ?? [])?.length === 1 && (
         <AISuggestions className="flex w-full flex-col items-end p-2">
           {suggestions.map((suggestion) => {
             if (!suggestion) {
@@ -176,6 +204,8 @@ export const WidgetChatScreen = () => {
               <AISuggestion
                 key={suggestion}
                 onClick={() => {
+                  if (isExpiredRef.current) return;
+                  recordActivity();
                   form.setValue("message", suggestion, {
                     shouldValidate: true,
                     shouldDirty: true,
@@ -189,6 +219,24 @@ export const WidgetChatScreen = () => {
           })}
         </AISuggestions>
       )}
+      {isExpired && (
+        <div
+          role="alert"
+          className="flex flex-col gap-y-2 border-t bg-destructive/10 px-4 py-3 text-sm"
+        >
+          <p className="text-destructive font-medium">
+            Your chat session has expired due to inactivity. Please start a new conversation.
+          </p>
+          <Button
+            onClick={handleStartNewConversation}
+            size="sm"
+            variant="default"
+            className="w-fit"
+          >
+            Start New Conversation
+          </Button>
+        </div>
+      )}
       <Form {...form}>
           <AIInput
             className="rounded-none border-x-0 border-b-0"
@@ -196,22 +244,28 @@ export const WidgetChatScreen = () => {
           >
             <FormField
               control={form.control}
-              disabled={conversation?.status === "resolved"}
+              disabled={isInputDisabled}
               name="message"
               render={({ field }) => (
                 <AIInputTextarea
-                  disabled={conversation?.status === "resolved"}
-                  onChange={field.onChange}
+                  disabled={isInputDisabled}
+                  onChange={(e) => {
+                    recordActivity();
+                    field.onChange(e);
+                  }}
                   onKeyDown={(e) => {
+                    if (isInputDisabled) return;
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       form.handleSubmit(onSubmit)();
                     }
                   }}
                   placeholder={
-                    conversation?.status === "resolved"
-                      ? "This conversation has been resolved."
-                      : "Type your message..."
+                    isExpired
+                      ? "Your chat session has expired due to inactivity."
+                      : conversation?.status === "resolved"
+                        ? "This conversation has been resolved."
+                        : "Type your message..."
                   }
                   value={field.value}
                 />
@@ -220,7 +274,7 @@ export const WidgetChatScreen = () => {
             <AIInputToolbar>
               <AIInputTools />
               <AIInputSubmit
-                disabled={conversation?.status === "resolved" || !form.formState.isValid}
+                disabled={isInputDisabled || !form.formState.isValid}
                 status="ready"
                 type="submit"
               />

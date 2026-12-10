@@ -58,3 +58,22 @@ export const validate = mutation({
     return { valid: true, contactSession };
   },
 });
+
+export const touch = mutation({
+  args: {
+    contactSessionId: v.id("contactSessions"),
+  },
+  handler: async (ctx, args) => {
+    const contactSession = await ctx.db.get(args.contactSessionId);
+    const now = Date.now();
+
+    if (!contactSession || contactSession.expiresAt < now) {
+      return { valid: false };
+    }
+
+    const expiresAt = now + SESSION_DURATION_MS;
+    await ctx.db.patch(args.contactSessionId, { expiresAt });
+
+    return { valid: true, expiresAt };
+  },
+});

@@ -7,6 +7,7 @@ import { paginationOptsValidator } from "convex/server";
 import { saveMessage } from "@convex-dev/agent";
 import { google } from "@ai-sdk/google";
 import { OPERATOR_MESSAGE_ENHANCEMENT_PROMPT } from "../system/ai/constants";
+import { ensureActiveSubscription } from "../lib/subscriptions";
 
 export const enhanceResponse = action({
   args: {
@@ -31,14 +32,9 @@ export const enhanceResponse = action({
       });
     }
 
-    const subscription = await ctx.runQuery(
-      internal.system.subscriptions.getByOrganizationId,
-      {
-        organizationId: orgId,
-      },
-    );
+    const hasActiveSubscription = await ensureActiveSubscription(ctx, orgId);
 
-    if (subscription?.status !== "active") {
+    if (!hasActiveSubscription) {
       throw new ConvexError({
         code: "BAD_REQUEST",
         message: "Missing subscription"

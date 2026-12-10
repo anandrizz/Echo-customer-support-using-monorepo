@@ -1,12 +1,49 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 import { Provider } from "jotai";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { ConvexConfigError } from "@/components/convex-config-error";
 
-const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL || "");
+const CONVEX_CLOUD_HOSTNAME_REGEX =
+  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.convex\.cloud$/i;
+
+function getValidConvexUrl(rawUrl: string | undefined): string | null {
+  if (!rawUrl) return null;
+
+  try {
+    const parsed = new URL(rawUrl.trim());
+
+    if (parsed.username || parsed.password) return null;
+    if (parsed.search || parsed.hash) return null;
+    if (parsed.pathname !== "/" && parsed.pathname !== "") return null;
+
+    const isLocal =
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+
+    const isConvexCloud =
+      parsed.protocol === "https:" &&
+      parsed.port === "" &&
+      CONVEX_CLOUD_HOSTNAME_REGEX.test(parsed.hostname);
+
+    return isLocal || isConvexCloud ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const convexUrl = getValidConvexUrl(process.env.NEXT_PUBLIC_CONVEX_URL);
+  const convex = React.useMemo(
+    () => (convexUrl ? new ConvexReactClient(convexUrl) : null),
+    [convexUrl],
+  );
+
+  if (!convex) {
+    return <ConvexConfigError />;
+  }
+
   return (
     <ConvexProvider client={convex}>
       <Provider>
@@ -14,4 +51,4 @@ export function Providers({ children }: { children: React.ReactNode }) {
       </Provider>
     </ConvexProvider>
   );
-};
+}

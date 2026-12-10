@@ -11,13 +11,17 @@ export const validate = action({
     organizationId: v.string(),
   },
   handler: async (_, args) => {
-    const organization = await clerkClient.organizations.getOrganization({
-      organizationId: args.organizationId,
-    });
-    
-    if (organization) {
-    return { valid: true }
-    } else {
+    try {
+      const organization = await clerkClient.organizations.getOrganization({
+        organizationId: args.organizationId,
+      });
+
+      if (organization) {
+        return { valid: true };
+      }
+
+      return { valid: false, reason: "Organization not valid" };
+    } catch {
       return { valid: false, reason: "Organization not valid" };
     }
   },
