@@ -102,8 +102,8 @@ const VapiPluginForm = ({
           <DialogTitle>Enable Vapi</DialogTitle>
         </DialogHeader>
         <DialogDescription>
-          Your API keys are safely encrypted and stored using AWS Secrets
-          Manager.
+          Your API keys are safely encrypted and stored per organization in
+          Infisical.
         </DialogDescription>
         <Form {...form}>
           <form
@@ -167,8 +167,10 @@ const VapiPluginRemoveForm = ({
   setOpen: (value: boolean) => void;
 }) => {
   const removePlugin = useMutation(api.private.plugins.remove);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const onSubmit = async () => {
+    setIsRemoving(true);
     try {
       await removePlugin({
         service: "vapi",
@@ -178,11 +180,13 @@ const VapiPluginRemoveForm = ({
     } catch (error) {
       console.error(error);
       toast.error("Something went wrong");
+    } finally {
+      setIsRemoving(false);
     }
   };
 
   return (
-    <Dialog onOpenChange={setOpen} open={open}>
+    <Dialog onOpenChange={(nextOpen) => !isRemoving && setOpen(nextOpen)} open={open}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Disconnect Vapi</DialogTitle>
@@ -191,8 +195,19 @@ const VapiPluginRemoveForm = ({
           Are you sure you want to disconnect the Vapi plugin?
         </DialogDescription>
         <DialogFooter>
-          <Button onClick={onSubmit} variant="destructive">
-            Disconnect
+          <Button
+            disabled={isRemoving}
+            onClick={() => setOpen(false)}
+            variant="outline"
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={isRemoving}
+            onClick={onSubmit}
+            variant="destructive"
+          >
+            {isRemoving ? "Disconnecting..." : "Disconnect"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -218,7 +233,7 @@ export const VapiView = () => {
     <>
       <VapiPluginForm open={connectOpen} setOpen={setConnectOpen} />
       <VapiPluginRemoveForm open={removeOpen} setOpen={setRemoveOpen} />
-      <div className="flex min-h-screen flex-col bg-muted p-8">
+      <div className="flex min-h-screen flex-col bg-muted p-4 sm:p-6 md:p-8">
         <div className="mx-auto w-full max-w-screen-md">
           <div className="space-y-2">
             <h1 className="text-2xl md:text-4xl">Vapi Plugin</h1>

@@ -105,7 +105,7 @@ export const CustomizationForm = ({
                   <FormControl>
                     <Textarea
                       {...field}
-                      placeholder="Welcome message shown when chat open"
+                      placeholder="Welcome message shown when chat opens"
                       rows={3}
                     />
                   </FormControl>

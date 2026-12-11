@@ -42,7 +42,7 @@ export const PluginCard = ({
 
         <div className="flex flex-col items-center">
           <Image
-            alt="Platform"
+            alt="Echo"
             className="object-contain"
             height={40}
             width={40}
@@ -75,7 +75,7 @@ export const PluginCard = ({
 
       <div className="text-center">
         <Button
-          className="size-full"
+          className="w-full"
           disabled={isDisabled}
           onClick={onSubmit}
           variant="default"

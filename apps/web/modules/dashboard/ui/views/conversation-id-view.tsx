@@ -7,7 +7,21 @@ import { api } from "@workspace/backend/_generated/api";
 import { Id } from "@workspace/backend/_generated/dataModel";
 import { Button } from "@workspace/ui/components/button";
 import { useAction, useMutation, useQuery } from "convex/react";
-import { MoreHorizontalIcon, Wand2Icon } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeftIcon, LinkIcon, MoreHorizontalIcon, PanelLeftIcon, UserIcon, Wand2Icon } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@workspace/ui/components/sheet";
+import { ContactPanel } from "../components/contact-panel";
+import { ConversationsPanel } from "../components/conversations-panel";
 import {
   AIConversation,
   AIConversationContent,
@@ -32,7 +46,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DicebearAvatar } from "@workspace/ui/components/dicebear-avatar";
 import { ConversationStatusButton } from "../components/conversation-status-button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@workspace/ui/lib/utils";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { toast } from "sonner";
@@ -92,6 +106,28 @@ export const ConversationIdView = ({
     }
   }
 
+  const [isInboxSheetOpen, setIsInboxSheetOpen] = useState(false);
+  const [isContactSheetOpen, setIsContactSheetOpen] = useState(false);
+
+  useEffect(() => {
+    setIsInboxSheetOpen(false);
+    setIsContactSheetOpen(false);
+  }, [conversationId]);
+
+  const handleOpenInboxSheet = (open: boolean) => {
+    setIsInboxSheetOpen(open);
+    if (open) {
+      setIsContactSheetOpen(false);
+    }
+  };
+
+  const handleOpenContactSheet = (open: boolean) => {
+    setIsContactSheetOpen(open);
+    if (open) {
+      setIsInboxSheetOpen(false);
+    }
+  };
+
   const createMessage = useMutation(api.private.messages.create);
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
@@ -103,6 +139,7 @@ export const ConversationIdView = ({
       form.reset();
     } catch (error) {
       console.error(error);
+      toast.error("Failed to send message");
     }
   };
 
@@ -133,6 +170,7 @@ export const ConversationIdView = ({
       });
     } catch (error) {
       console.error(error);
+      toast.error("Failed to update conversation status");
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -143,23 +181,88 @@ export const ConversationIdView = ({
   }
 
   return (
-    <div className="flex h-full flex-col bg-muted">
-      <header className="flex items-center justify-between border-b bg-background p-2.5">
-        <Button
-          size="sm"
-          variant="ghost"
-        >
-          <MoreHorizontalIcon />
-        </Button>
-        {!!conversation && (
-          <ConversationStatusButton
-            onClick={handleToggleStatus}
-            status={conversation.status}
-            disabled={isUpdatingStatus}
-          />
-        )}
+    <div className="flex h-full min-h-0 min-w-0 flex-col bg-muted">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b bg-background p-2.5">
+        <div className="flex items-center gap-1">
+          <Button
+            aria-label="Back to conversations"
+            asChild
+            className="lg:hidden"
+            size="sm"
+            variant="ghost"
+          >
+            <Link href="/conversations">
+              <ArrowLeftIcon />
+            </Link>
+          </Button>
+          <Button
+            aria-label="Open conversations list"
+            className="lg:hidden"
+            onClick={() => handleOpenInboxSheet(true)}
+            size="sm"
+            variant="ghost"
+          >
+            <PanelLeftIcon />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                aria-label="Conversation options"
+                size="sm"
+                variant="ghost"
+              >
+                <MoreHorizontalIcon />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    toast.success("Conversation link copied");
+                  } catch {
+                    toast.error("Failed to copy conversation link");
+                  }
+                }}
+              >
+                <LinkIcon />
+                Copy conversation link
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <Sheet open={isInboxSheetOpen} onOpenChange={handleOpenInboxSheet}>
+          <SheetContent className="w-[88vw] max-w-sm p-0 sm:max-w-sm [&>button]:hidden" side="left">
+            <SheetTitle className="sr-only">Conversations</SheetTitle>
+            <ConversationsPanel onSelectConversation={() => setIsInboxSheetOpen(false)} />
+          </SheetContent>
+        </Sheet>
+        <Sheet open={isContactSheetOpen} onOpenChange={handleOpenContactSheet}>
+          <SheetContent className="w-[88vw] max-w-sm p-0 sm:max-w-sm" side="right">
+            <SheetTitle className="sr-only">Contact details</SheetTitle>
+            <ContactPanel />
+          </SheetContent>
+        </Sheet>
+        <div className="flex items-center gap-1.5">
+          {!!conversation && (
+            <ConversationStatusButton
+              onClick={handleToggleStatus}
+              status={conversation.status}
+              disabled={isUpdatingStatus}
+            />
+          )}
+          <Button
+            aria-label="Open customer details"
+            className="xl:hidden"
+            onClick={() => handleOpenContactSheet(true)}
+            size="sm"
+            variant="ghost"
+          >
+            <UserIcon />
+          </Button>
+        </div>
       </header>
-      <AIConversation className="max-h-[calc(100vh-180px)]">
+      <AIConversation className="flex-1 min-h-0">
         <AIConversationContent>
           <InfiniteScrollTrigger
             canLoadMore={canLoadMore}
@@ -190,7 +293,7 @@ export const ConversationIdView = ({
         <AIConversationScrollButton />
       </AIConversation>
       
-      <div className="p-2">
+      <div className="shrink-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <Form {...form}>
           <AIInput onSubmit={form.handleSubmit(onSubmit)}>
             <FormField
@@ -256,11 +359,24 @@ export const ConversationIdViewLoading = () => {
   return (
     <div className="flex h-full flex-col bg-muted">
       <header className="flex items-center justify-between border-b bg-background p-2.5">
-        <Button disabled size="sm" variant="ghost">
-          <MoreHorizontalIcon />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            aria-label="Back to conversations"
+            asChild
+            className="md:hidden"
+            size="sm"
+            variant="ghost"
+          >
+            <Link href="/conversations">
+              <ArrowLeftIcon />
+            </Link>
+          </Button>
+          <Button aria-label="Conversation options" disabled size="sm" variant="ghost">
+            <MoreHorizontalIcon />
+          </Button>
+        </div>
       </header>
-      <AIConversation className="max-h-[calc(100vh-180px)]">
+      <AIConversation className="flex-1 min-h-0">
         <AIConversationContent>
           {Array.from({ length: 8 }, (_, index) => {
             const isUser = index % 2 === 0;
@@ -275,15 +391,15 @@ export const ConversationIdViewLoading = () => {
                 )}
                 key={index}
               >
-                <Skeleton className={`h-9 ${width} rounded-lg bg-neutral-200`} />
-                <Skeleton className="size-8 rounded-full bg-neutral-200" />
+                <Skeleton className={`h-9 ${width} rounded-lg bg-muted`} />
+                <Skeleton className="size-8 rounded-full bg-muted" />
               </div>
             );
           })}
         </AIConversationContent>
       </AIConversation>
 
-      <div className="p-2">
+      <div className="shrink-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <AIInput>
           <AIInputTextarea
             disabled

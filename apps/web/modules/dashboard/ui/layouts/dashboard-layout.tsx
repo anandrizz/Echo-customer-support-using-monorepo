@@ -1,14 +1,16 @@
+import Image from "next/image";
 import { AuthGuard } from "@/modules/auth/ui/components/auth-guard"
 import { OrganizationGuard } from "@/modules/auth/ui/components/organization-guard"
 import { DashboardSidebar } from "@/modules/dashboard/ui/components/dashboard-sidebar";
-import { SidebarProvider } from "@workspace/ui/components/sidebar";
+import { SidebarProvider, SidebarTrigger } from "@workspace/ui/components/sidebar";
 import { Provider } from "jotai";
 import { cookies } from "next/headers";
 
 export const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
   const cookieStore = await cookies();
   // Using SIDEBAR_COOKIE_NAME from sidebar component does not work due to monorepo and SSR
-  const defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
+  const sidebarCookie = cookieStore.get("sidebar_state")?.value;
+  const defaultOpen = sidebarCookie === undefined ? true : sidebarCookie === "true";
 
   return (
     <AuthGuard>
@@ -16,7 +18,12 @@ export const DashboardLayout = async ({ children }: { children: React.ReactNode 
         <Provider>
           <SidebarProvider defaultOpen={defaultOpen}>
             <DashboardSidebar />
-            <main className="flex flex-1 flex-col">
+            <main className="flex min-h-dvh min-w-0 flex-1 flex-col">
+              <header className="flex shrink-0 items-center gap-2.5 border-b bg-background px-4 py-2.5 md:hidden">
+                <SidebarTrigger aria-label="Open navigation menu" />
+                <Image alt="Echo" height={20} src="/logo.svg" width={20} />
+                <span className="font-semibold text-sm">Echo</span>
+              </header>
               {children}
             </main>
           </SidebarProvider>

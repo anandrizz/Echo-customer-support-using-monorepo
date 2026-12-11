@@ -24,6 +24,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@workspace/ui/components/sidebar";
 import { cn } from "@workspace/ui/lib/utils";
 
@@ -68,6 +69,13 @@ const accountItems = [
 
 export const DashboardSidebar = () => {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleNavSelect = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   const isActive = (url: string) => {
     if (url === "/") {
@@ -118,7 +126,7 @@ export const DashboardSidebar = () => {
                     )}
                     tooltip={item.title}
                   >
-                    <Link href={item.url}>
+                    <Link href={item.url} onClick={handleNavSelect}>
                       <item.icon className="size-4" />
                       <span>{item.title}</span>
                     </Link>
@@ -144,7 +152,7 @@ export const DashboardSidebar = () => {
                     )}
                     tooltip={item.title}
                   >
-                    <Link href={item.url}>
+                    <Link href={item.url} onClick={handleNavSelect}>
                       <item.icon className="size-4" />
                       <span>{item.title}</span>
                     </Link>
@@ -170,7 +178,7 @@ export const DashboardSidebar = () => {
                     )}
                     tooltip={item.title}
                   >
-                    <Link href={item.url}>
+                    <Link href={item.url} onClick={handleNavSelect}>
                       <item.icon className="size-4" />
                       <span>{item.title}</span>
                     </Link>

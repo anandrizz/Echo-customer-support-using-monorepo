@@ -51,17 +51,17 @@ export const IntegrationsView = () => {
         onOpenChange={setDialogOpen}
         snippet={selectedSnippet}
       />
-      <div className="flex min-h-screen flex-col bg-muted p-8">
+      <div className="flex min-h-screen flex-col bg-muted p-4 sm:p-6 md:p-8">
         <div className="mx-auto w-full max-w-screen-md">
           <div className="space-y-2">
-            <h1 className="text-2xl md:text-4xl">Setup & Integrations</h1>
+            <h1 className="font-semibold text-2xl md:text-4xl">Setup & Integrations</h1>
             <p className="text-muted-foreground">
               Choose the integration that&apos;s right for you
             </p>
           </div>
           <div className="mt-8 space-y-6">
-            <div className="flex items-center gap-4">
-              <Label className="w-34" htmlFor="organization-id">
+            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <Label className="w-full sm:w-34" htmlFor="organization-id">
                 Organization ID
               </Label>
               <Input 
@@ -153,7 +153,8 @@ export const IntegrationsDialog = ({
                 {snippet}
               </pre>
               <Button
-                className="absolute top-4 right-6 size-6 opacity-0 transition-opacity group-hover:opacity-100"
+                aria-label="Copy code snippet"
+                className="absolute top-4 right-6 size-6 opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100"
                 onClick={handleCopy}
                 size="icon"
                 variant="secondary"

@@ -154,8 +154,8 @@ export const ContactPanel = () => {
         ]
       },
       {
-        id: "section-details",
-        title: "Section details",
+        id: "session-details",
+        title: "Session details",
         icon: ClockIcon,
         items: [
           {
@@ -219,7 +219,7 @@ export const ContactPanel = () => {
                 value={section.id}
               >
                 <AccordionTrigger
-                  className="flex w-full flex-1 items-start justify-between gap-4 rounded-none bg-accent px-5 py-4 text-left font-medium text-sm outline-none transition-all hover:no-underline disabled:pointer-events-none disabled:opacity-50"
+                  className="flex w-full flex-1 items-start justify-between gap-4 rounded-none bg-accent px-5 py-4 text-left font-medium text-sm outline-none transition-colors hover:no-underline disabled:pointer-events-none disabled:opacity-50"
                 >
                   <div className="flex items-center gap-4">
                     <section.icon className="size-4 shrink-0" />

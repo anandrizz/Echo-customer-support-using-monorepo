@@ -19,6 +19,7 @@ import {
   DropzoneEmptyState,
 } from "@workspace/ui/components/dropzone";
 import { api } from "@workspace/backend/_generated/api";
+import { toast } from "sonner";
 
 interface UploadDialogProps {
   open: boolean;
@@ -70,9 +71,11 @@ export const UploadDialog = ({
       });
 
       onFileUploaded?.();
+      toast.success("Document uploaded");
       handleCancel();
     } catch (error) {
       console.error(error);
+      toast.error("Failed to upload document");
     } finally {
       setIsUploading(false);
     }
@@ -87,8 +90,22 @@ export const UploadDialog = ({
     });
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isUploading) {
+      return;
+    }
+    onOpenChange(nextOpen);
+    if (!nextOpen) {
+      setUploadedFiles([]);
+      setUploadForm({
+        category: "",
+        filename: "",
+      });
+    }
+  };
+
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
+    <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
@@ -103,7 +120,7 @@ export const UploadDialog = ({
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="category">
-              Category
+              Category <span className="text-destructive">*</span>
             </Label>
             <Input
               className="w-full"

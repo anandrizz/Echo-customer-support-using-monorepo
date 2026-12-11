@@ -72,10 +72,10 @@ export const FilesView = () => {
         onOpenChange={setUploadDialogOpen}
         open={uploadDialogOpen}
       />
-      <div className="flex min-h-screen flex-col bg-muted p-8">
+      <div className="flex min-h-screen flex-col bg-muted p-4 sm:p-6 md:p-8">
         <div className="mx-auto w-full max-w-screen-md">
           <div className="space-y-2">
-            <h1 className="text-2xl md:text-4xl">
+            <h1 className="font-semibold text-2xl md:text-4xl">
               Knowledge Base
             </h1>
             <p className="text-muted-foreground">
@@ -143,6 +143,7 @@ export const FilesView = () => {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
+                              aria-label={`Actions for ${file.name}`}
                               className="size-8 p-0"
                               size="sm"
                               variant="ghost"
