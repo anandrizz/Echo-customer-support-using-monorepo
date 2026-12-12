@@ -138,9 +138,10 @@ export const WidgetLoadingScreen = ({ organizationId }: { organizationId: string
         setVapiSecrets(secrets);
         setStep("done");
       })
-      .catch(() => {
+      .catch((error) => {
+        console.error("[Echo] Failed to load Vapi secrets:", error);
         setVapiSecrets(null);
-        setStep("done")
+        setStep("done");
       })
   }, [
     step,
