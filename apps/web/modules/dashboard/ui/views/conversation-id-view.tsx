@@ -181,7 +181,7 @@ export const ConversationIdView = ({
   }
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col bg-muted">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-muted">
       <header className="flex shrink-0 items-center justify-between gap-2 border-b bg-background p-2.5">
         <div className="flex items-center gap-1">
           <Button
@@ -262,7 +262,7 @@ export const ConversationIdView = ({
           </Button>
         </div>
       </header>
-      <AIConversation className="flex-1 min-h-0">
+      <AIConversation className="min-h-0 flex-1 overflow-y-auto">
         <AIConversationContent>
           <InfiniteScrollTrigger
             canLoadMore={canLoadMore}
@@ -293,7 +293,7 @@ export const ConversationIdView = ({
         <AIConversationScrollButton />
       </AIConversation>
       
-      <div className="shrink-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative shrink-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <Form {...form}>
           <AIInput onSubmit={form.handleSubmit(onSubmit)}>
             <FormField
@@ -357,8 +357,8 @@ export const ConversationIdView = ({
 
 export const ConversationIdViewLoading = () => {
   return (
-    <div className="flex h-full flex-col bg-muted">
-      <header className="flex items-center justify-between border-b bg-background p-2.5">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-muted">
+      <header className="flex shrink-0 items-center justify-between border-b bg-background p-2.5">
         <div className="flex items-center gap-1">
           <Button
             aria-label="Back to conversations"
@@ -376,7 +376,7 @@ export const ConversationIdViewLoading = () => {
           </Button>
         </div>
       </header>
-      <AIConversation className="flex-1 min-h-0">
+      <AIConversation className="min-h-0 flex-1 overflow-y-auto">
         <AIConversationContent>
           {Array.from({ length: 8 }, (_, index) => {
             const isUser = index % 2 === 0;
@@ -399,7 +399,7 @@ export const ConversationIdViewLoading = () => {
         </AIConversationContent>
       </AIConversation>
 
-      <div className="shrink-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative shrink-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <AIInput>
           <AIInputTextarea
             disabled

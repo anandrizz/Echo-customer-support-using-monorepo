@@ -56,13 +56,13 @@ export const ConversationsLayout = ({
   }
 
   return (
-    <div className="hidden h-dvh min-h-0 min-w-0 flex-1 lg:flex">
-      <ResizablePanelGroup className="h-full w-full" direction="horizontal">
-        <ResizablePanel defaultSize={30} maxSize={32} minSize={24}>
+    <div className="hidden h-dvh min-h-0 min-w-0 flex-1 overflow-hidden lg:flex">
+      <ResizablePanelGroup className="h-full min-h-0 w-full" direction="horizontal">
+        <ResizablePanel className="h-full min-h-0" defaultSize={30} maxSize={32} minSize={24}>
           <ConversationsPanel />
         </ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel className="h-full min-w-0" defaultSize={70} minSize={40}>
+        <ResizablePanel className="h-full min-h-0 min-w-0 overflow-hidden" defaultSize={70} minSize={40}>
           {children}
         </ResizablePanel>
       </ResizablePanelGroup>
